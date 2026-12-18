@@ -8,6 +8,7 @@ Usage:
 import argparse
 import gzip
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -18,7 +19,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from backend.sources.fastf1_replay import FastF1ReplaySource
 
-_CACHE_DIR = _PROJECT_ROOT / "cache"
+_CACHE_DIR = Path(os.getenv("FASTF1_CACHE_DIR", str(_PROJECT_ROOT / "cache")))
 _REPLAYS_DIR = _PROJECT_ROOT / "replays"
 
 _SESSION_FOLDER_TO_CODE = {
@@ -37,11 +38,11 @@ def _slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.strip().lower()).strip("_")
 
 
-def discover_cached_sessions() -> list[tuple[int, str, str]]:
+def discover_cached_sessions(cache_dir: Path = _CACHE_DIR) -> list[tuple[int, str, str]]:
     found: list[tuple[int, str, str]] = []
-    if not _CACHE_DIR.exists():
+    if not cache_dir.exists():
         return found
-    for year_dir in sorted(_CACHE_DIR.iterdir()):
+    for year_dir in sorted(cache_dir.iterdir()):
         if not year_dir.is_dir() or not year_dir.name.isdigit():
             continue
         year = int(year_dir.name)
@@ -143,9 +144,12 @@ def main():
     parser.add_argument("--track", type=str, default=None)
     parser.add_argument("--session", type=str, default="R")
     parser.add_argument("--hz", type=float, default=5.0, help="Target per-driver sample rate (default 5 Hz)")
+    parser.add_argument("--cache-dir", type=str, default=str(_CACHE_DIR))
     parser.add_argument("--out-dir", type=str, default=str(_REPLAYS_DIR))
     args = parser.parse_args()
 
+    cache_dir = Path(args.cache_dir)
+    os.environ["FASTF1_CACHE_DIR"] = str(cache_dir.resolve())
     out_dir = Path(args.out_dir)
     manifest_path = out_dir / "manifest.json"
     existing: dict[str, dict] = {}
@@ -156,7 +160,7 @@ def main():
     if args.year is not None and args.track is not None:
         targets = [(args.year, args.track, args.session)]
     else:
-        targets = discover_cached_sessions()
+        targets = discover_cached_sessions(cache_dir)
 
     if not targets:
         print("No cached FastF1 sessions found in ./cache")

@@ -234,8 +234,9 @@ class FastF1ReplaySource(TelemetrySource):
             s["cursor"] = 1
             heapq.heappush(heap, (rec[0], idx, rec))
 
-        prev_emit_ts = None
-        last_real = time.monotonic()
+        anchor_sim_ts: float | None = None
+        anchor_real_ts: float | None = None
+        anchor_speed: float = self._current_speed()
         current_track_status = ("1", "GREEN")
 
         # Advance track_status pointer to first emitted timestamp if seeking
@@ -254,9 +255,10 @@ class FastF1ReplaySource(TelemetrySource):
 
         while heap and not self.stop_event.is_set():
             # Handle pause cleanly without losing position
+            was_paused = False
             while self.pause_event.is_set() and not self.stop_event.is_set():
+                was_paused = True
                 time.sleep(0.05)
-                last_real = time.monotonic()
 
             if self.stop_event.is_set():
                 break
@@ -302,17 +304,24 @@ class FastF1ReplaySource(TelemetrySource):
             if frame is None:
                 continue
 
-            # Realtime pacing scaled by playback speed
-            if self.realtime and prev_emit_ts is not None:
+            # Drift-free wall-clock anchor pacing scaled by playback speed
+            if self.realtime:
                 speed_mult = self._current_speed()
-                elapsed = max(0.0, (ts - prev_emit_ts) / speed_mult)
                 now = time.monotonic()
-                sleep_dur = elapsed - (now - last_real)
-                if sleep_dur > 0:
-                    # Cap individual pause at 0.25s so red flags / gaps don't freeze UI
-                    time.sleep(min(sleep_dur, 0.25))
-            last_real = time.monotonic()
-            prev_emit_ts = ts
+                if anchor_sim_ts is None or was_paused or speed_mult != anchor_speed:
+                    anchor_sim_ts = ts
+                    anchor_real_ts = now
+                    anchor_speed = speed_mult
+                else:
+                    target_real = anchor_real_ts + (ts - anchor_sim_ts) / anchor_speed
+                    wait_s = target_real - now
+                    if wait_s > 0.004:
+                        if wait_s > 0.5:
+                            time.sleep(0.25)
+                            anchor_sim_ts = ts
+                            anchor_real_ts = time.monotonic()
+                        else:
+                            time.sleep(wait_s)
 
             yield frame
 
@@ -320,7 +329,7 @@ class FastF1ReplaySource(TelemetrySource):
         project_root = os.path.abspath(
             os.path.join(os.path.dirname(__file__), "..", "..")
         )
-        cache_dir = os.path.join(project_root, "cache")
+        cache_dir = os.getenv("FASTF1_CACHE_DIR") or os.path.join(project_root, "cache")
         os.makedirs(cache_dir, exist_ok=True)
         fastf1.Cache.enable_cache(cache_dir)
 
@@ -505,6 +514,12 @@ def _enrich_telemetry_with_laps(telemetry: pd.DataFrame, laps: pd.DataFrame) -> 
     in_pit_inlap = merged["_pit_in_s"].notna() & (merged["_session_s"] >= merged["_pit_in_s"])
     in_pit_outlap = merged["_pit_out_s"].notna() & (merged["_session_s"] <= merged["_pit_out_s"])
     merged["_in_pit"] = (in_pit_inlap | in_pit_outlap).astype(bool)
+
+    if "Distance" in merged.columns:
+        lap_start_dist = merged.groupby("_lap_number")["Distance"].transform("min")
+        merged["_lap_distance"] = (merged["Distance"] - lap_start_dist).clip(lower=0.0)
+    else:
+        merged["_lap_distance"] = 0.0
     return merged
 
 
@@ -520,7 +535,7 @@ def _telemetry_to_records(df: pd.DataFrame) -> list[tuple]:
     x_arr = df["X"].to_numpy()
     y_arr = df["Y"].to_numpy()
     lap_arr = df["_lap_number"].to_numpy()
-    dist_arr = df["Distance"].to_numpy() if "Distance" in df.columns else np.zeros(len(df))
+    dist_arr = df["_lap_distance"].to_numpy() if "_lap_distance" in df.columns else np.zeros(len(df))
     pos_arr = df["_position"].to_numpy()
     comp_arr = df["_compound"].to_numpy()
     tlife_arr = df["_tyre_life"].to_numpy()

@@ -207,6 +207,13 @@ class StreamManager:
                             if isinstance(lap, int) and lap > self.current_lap:
                                 self.current_lap = lap
                             self.frame_count += 1
+                        elif msg_type == "batch":
+                            items = frame.get("items") or []
+                            self.frame_count += len(items)
+                            for item in items:
+                                lap = item.get("lap")
+                                if isinstance(lap, int) and lap > self.current_lap:
+                                    self.current_lap = lap
 
                         self.broadcast_from_thread(frame)
 
