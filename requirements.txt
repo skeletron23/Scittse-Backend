@@ -1,10 +1,8 @@
+fastapi==0.135.1
+uvicorn[standard]==0.41.0
+pydantic==2.12.5
 fastf1
-msgpack
-redis
-fastapi
 pandas
 numpy
-xgboost
-pydantic
-uvicorn
-scikit-learn
+websocket-client>=1.8.0,<2.0.0
+google-cloud-storage>=2.18.0,<4.0.0

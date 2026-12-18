@@ -1,10 +1,6 @@
 import asyncio
-import os
 import threading
 from typing import Any
-
-import msgpack
-import redis
 
 from backend.sources import (
     CompactReplaySource,
@@ -15,7 +11,7 @@ from backend.sources import (
 
 
 class StreamManager:
-    """Manages lifecycle, playback controls, and WebSocket fan-out for telemetry streams."""
+    """Manages lifecycle, playback controls, and in-memory WebSocket fan-out."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -34,29 +30,6 @@ class StreamManager:
         self.track_status: dict[str, Any] | None = None
         self.current_lap: int = 0
         self.frame_count: int = 0
-
-        self._redis_client: redis.Redis | None = None
-        self._init_redis()
-
-    def _init_redis(self) -> None:
-        redis_host = os.getenv("REDIS_HOST", "localhost")
-        redis_port = int(os.getenv("REDIS_PORT", "6379"))
-        try:
-            client = redis.Redis(host=redis_host, port=redis_port, db=0, socket_connect_timeout=0.5)
-            client.ping()
-            self._redis_client = client
-        except Exception:
-            self._redis_client = None
-
-    @property
-    def redis_available(self) -> bool:
-        if self._redis_client is None:
-            return False
-        try:
-            self._redis_client.ping()
-            return True
-        except Exception:
-            return False
 
     def set_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         self._loop = loop
@@ -106,7 +79,6 @@ class StreamManager:
             "source_config": self.source_config,
             "session": self.session_init.get("session") if self.session_init else None,
             "track_status": self.track_status,
-            "redis_available": self.redis_available,
             "fastf1_enabled": FastF1ReplaySource is not None,
             "connected_clients": len(self._clients),
         }
@@ -146,7 +118,6 @@ class StreamManager:
                     else {int(d.strip()) for d in driver_arg.split(",") if d.strip()}
                 )
 
-            # Resolve compact replay first whenever requested or when FastF1 isn't installed
             compact_entry = None
             resolved_source = source_type
             if source_type in ("compact", "fastf1"):
@@ -238,12 +209,6 @@ class StreamManager:
                             self.frame_count += 1
 
                         self.broadcast_from_thread(frame)
-
-                        if os.getenv("PUBLISH_TO_REDIS", "0") == "1" and self._redis_client is not None:
-                            try:
-                                self._redis_client.publish("race:telemetry", msgpack.packb(frame))
-                            except Exception:
-                                pass
 
                     if not stop_ev.is_set():
                         self.state = "finished"

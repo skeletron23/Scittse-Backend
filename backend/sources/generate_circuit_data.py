@@ -5,7 +5,6 @@ The generated files are checked into the repo so the OpenF1 live source
 can normalise coordinates without a FastF1 dependency at runtime.
 """
 import json
-import math
 import os
 from pathlib import Path
 

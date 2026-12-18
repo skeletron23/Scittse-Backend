@@ -3,7 +3,7 @@
 FastAPI + WebSocket backend for **S.C.I.T.T.S.E.** (Strategy Command Integrated Telemetry Tactical Simulation Environment), designed to pair with the Netlify-hosted React frontend (`https://scittse.netlify.app/`).
 
 ## Features
-- **Stream Manager (`backend/stream_manager.py`)**: Single-process `asyncio` WebSocket broadcast hub with pause/resume, `0.25×–16×` playback speed, lap seek, and optional Redis Pub/Sub bridge.
+- **In-Memory Stream Manager (`backend/stream_manager.py`)**: Single-process `asyncio` WebSocket broadcast hub with pause/resume, `0.25×–16×` playback speed, and lap seek.
 - **Compact Replay Source (`backend/sources/compact_replay.py`)**: Low-memory (~50 MB RAM) gzipped JSONL telemetry streamer reading from local `./replays` or a Google Cloud Storage bucket (`REPLAYS_GCS_BUCKET`).
 - **FastF1 & OpenF1 Sources (`backend/sources/`)**: Local historical FastF1 replay (`FastF1ReplaySource`) and live OpenF1 WebSocket feed (`OpenF1LiveSource`).
 - **REST + WebSocket APIs**:
