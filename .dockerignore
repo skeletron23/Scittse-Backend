@@ -1,0 +1,18 @@
+# Ignore everything not needed inside the slim Cloud Run backend container
+# so the image stays well under Artifact Registry's 512 MB Always Free cap.
+.git/
+.venv/
+venv/
+frontend/
+ml/
+cache/
+replays/
+legacy/
+assets/
+scripts/
+*.parquet
+*.sqlite
+*.ff1pkl
+node_modules/
+__pycache__/
+*.pyc

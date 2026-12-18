@@ -1,0 +1,18 @@
+# Python Environments
+venv/
+.venv/
+env/
+ENV/
+.env
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Large Local Data & Exports (hosted in GCS / generated locally)
+cache/
+replays/
+*.sqlite
+*.ff1pkl
+*.parquet
