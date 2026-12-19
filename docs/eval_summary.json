@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-19T12:26:52.853787+00:00",
-  "model_version": "v_20261219_104914",
+  "generated_at": "2026-12-19T13:03:41.395258+00:00",
+  "model_version": "v_20261219_145842",
   "scenarios_run": 5,
-  "elapsed_total_s": 183.44,
+  "elapsed_total_s": 178.89,
   "aggregate": {
-    "mean_ml_deg_mae_s": 0.3776,
+    "mean_ml_deg_mae_s": 0.3971,
     "mean_pit_timing_mae_laps": 7.5,
     "mean_pit_within_2_laps_rate": 0.3,
     "mean_compound_match_rate": 0.25
@@ -15,8 +15,8 @@
       "session_id": "2023-Dutch Grand Prix-R",
       "driver": 1,
       "metrics": {
-        "ml_deg_mae_s": 0.3909,
-        "ml_deg_rmse_s": 0.5353,
+        "ml_deg_mae_s": 0.5357,
+        "ml_deg_rmse_s": 0.669,
         "ml_samples": 7,
         "pit_timing_mae_laps": 2.0,
         "pit_within_2_laps_rate": 1.0,
@@ -61,7 +61,7 @@
           "timestamp": 9110.901
         }
       ],
-      "elapsed_s": 41.22,
+      "elapsed_s": 49.69,
       "persisted_firestore": false
     },
     {
@@ -69,8 +69,8 @@
       "session_id": "2024-British Grand Prix-R",
       "driver": 44,
       "metrics": {
-        "ml_deg_mae_s": 0.7067,
-        "ml_deg_rmse_s": 1.0772,
+        "ml_deg_mae_s": 0.5697,
+        "ml_deg_rmse_s": 0.9811,
         "ml_samples": 6,
         "pit_timing_mae_laps": 5.0,
         "pit_within_2_laps_rate": 0.0,
@@ -91,7 +91,7 @@
           "timestamp": 7152.604
         }
       ],
-      "elapsed_s": 36.49,
+      "elapsed_s": 34.41,
       "persisted_firestore": false
     },
     {
@@ -99,8 +99,8 @@
       "session_id": "2025-British Grand Prix-R",
       "driver": 4,
       "metrics": {
-        "ml_deg_mae_s": 0.3977,
-        "ml_deg_rmse_s": 0.6433,
+        "ml_deg_mae_s": 0.5207,
+        "ml_deg_rmse_s": 0.8058,
         "ml_samples": 6,
         "pit_timing_mae_laps": 8.5,
         "pit_within_2_laps_rate": 0.5,
@@ -121,7 +121,7 @@
           "timestamp": 8448.475
         }
       ],
-      "elapsed_s": 43.07,
+      "elapsed_s": 38.88,
       "persisted_firestore": false
     },
     {
@@ -129,8 +129,8 @@
       "session_id": "2026-Australian Grand Prix-R",
       "driver": 16,
       "metrics": {
-        "ml_deg_mae_s": 0.1392,
-        "ml_deg_rmse_s": 0.1873,
+        "ml_deg_mae_s": 0.1336,
+        "ml_deg_rmse_s": 0.1655,
         "ml_samples": 5,
         "pit_timing_mae_laps": 9.0,
         "pit_within_2_laps_rate": 0.0,
@@ -145,7 +145,7 @@
           "timestamp": 5963.95
         }
       ],
-      "elapsed_s": 36.76,
+      "elapsed_s": 32.83,
       "persisted_firestore": false
     },
     {
@@ -153,8 +153,8 @@
       "session_id": "2026-British Grand Prix-R",
       "driver": 31,
       "metrics": {
-        "ml_deg_mae_s": 0.2536,
-        "ml_deg_rmse_s": 0.3963,
+        "ml_deg_mae_s": 0.226,
+        "ml_deg_rmse_s": 0.3302,
         "ml_samples": 7,
         "pit_timing_mae_laps": 13.0,
         "pit_within_2_laps_rate": 0.0,
@@ -175,7 +175,7 @@
           "timestamp": 7968.013
         }
       ],
-      "elapsed_s": 25.81,
+      "elapsed_s": 22.97,
       "persisted_firestore": false
     }
   ]

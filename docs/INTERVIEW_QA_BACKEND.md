@@ -423,3 +423,11 @@ Our code tried `collection_name="langgraph_checkpoints"`, threw `TypeError`, the
 
 ### Q77. What production hardening improvements landed before moving to the frontend? `[BUILT]`
 **A:** (1) Clean `HTTP 404` JSON responses listing `available_replays` for missing `replay_file` (instead of raw `500`), (2) `threading.BoundedSemaphore` concurrency guards (`4` chat / `2` heavy backtest & debrief, returning `HTTP 429` if saturated) protecting the 1-vCPU Cloud Run instance, (3) `POST /api/pitwall/debrief` persisting structured post-race summaries to Firestore **and** indexing them back into `pitwall_knowledge` RAG (`indexed_to_rag: true`), (4) `Dockerfile` upgraded to **`python:3.12-slim`** eliminating Python 3.11 EOL warnings, (5) `tests/test_pit_wall.py` (8 passing unit/regression tests), and (6) 7 obsolete Artifact Registry digests pruned (keeping only `scittse-backend:latest` and `scittse-trainer:latest`).
+
+### Q78. What changed when you backfilled OpenF1 (`60 → 91` races) and retrained `v_20261219_145842`? `[BUILT]`
+**A:** Re-running `scittse-ingest-season` sequentially (fixing a duplicate `-m` argument because `Dockerfile.trainer` already sets `ENTRYPOINT ["python", "-m"]`) expanded BigQuery `scittse.race_laps` from `66,448` rows / `60` races to **`104,280` rows / `91` races** (`2023`: 22, `2024`: 24, `2025`: 23, `2026`: 22). Cloud Run Job `scittse-train-tyre-deg-j2m7f` promoted **`v_20261219_145842`** (`55,188` clean dry laps, `90` races, `3,413` stints):
+- **Per-circuit `R² > 0`:** **`26 / 26` circuits** (100% — legacy was `1 / 23`).
+- **Stint GroupKFold CV:** Live XGBoost **`MAE = 0.326s`, `R² = 0.6778`**.
+- **Leave-One-Race-Out CV:** Live XGBoost `MAE = 0.3561s`, `R² = 0.6087` (evaluated across 26 tracks including newly added street/high-variance races like Monaco, Las Vegas, US GP, Madrid GP).
+- **Quantile `80%` coverage:** improved **`74.4%` → `75.92%`**; **cliff precision:** **`20.5%` → `21.27%`** (`ROC-AUC = 0.6988`).
+- **5-replay causal eval:** `2026 Australian GP #16` **`0.1336s`**, `2026 British GP #31` **`0.2260s`**, `2024 British GP #44` **`0.5697s`** (overall mean **`0.3971s`** across all 5 replays).
