@@ -92,7 +92,7 @@ def _get_llm():
             location=cfg.llm_location,
             temperature=0.15,
             max_tokens=2048,
-            timeout=45,
+            max_retries=1,
         )
     except Exception as exc:
         print(f"[PITWALL_WARN] ChatVertexAI init failed ({type(exc).__name__}: {exc})")

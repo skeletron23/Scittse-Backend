@@ -145,22 +145,36 @@ class PitWallRAG:
         store = self._get_firestore_store()
         if store is not None:
             try:
-                docs_and_scores = store.similarity_search_with_score(query, k=k)
-                if docs_and_scores:
+                try:
+                    docs_and_scores = store.similarity_search_with_score(query, k=k)
+                    rows = [
+                        {
+                            "source": d.metadata.get("source", ""),
+                            "section": d.metadata.get("section", ""),
+                            "content": d.page_content,
+                            "score": round(float(sc), 4),
+                            "backend": "firestore_vector",
+                        }
+                        for d, sc in docs_and_scores
+                    ]
+                except NotImplementedError:
+                    docs = store.similarity_search(query, k=k)
+                    rows = [
+                        {
+                            "source": d.metadata.get("source", ""),
+                            "section": d.metadata.get("section", ""),
+                            "content": d.page_content,
+                            "score": 1.0,
+                            "backend": "firestore_vector",
+                        }
+                        for d in docs
+                    ]
+                if rows:
                     return {
                         "query": query,
                         "backend": "firestore_vector",
                         "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
-                        "results": [
-                            {
-                                "source": d.metadata.get("source", ""),
-                                "section": d.metadata.get("section", ""),
-                                "content": d.page_content,
-                                "score": round(float(sc), 4),
-                                "backend": "firestore_vector",
-                            }
-                            for d, sc in docs_and_scores
-                        ],
+                        "results": rows,
                     }
             except Exception as exc:
                 print(f"[PITWALL_WARN] FirestoreVectorStore query failed ({type(exc).__name__}: {exc}); using local fallback.")
