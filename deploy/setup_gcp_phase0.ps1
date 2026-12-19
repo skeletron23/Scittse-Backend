@@ -107,6 +107,7 @@ $roles = @(
     "roles/datastore.user",
     "roles/bigquery.dataEditor",
     "roles/bigquery.jobUser",
+    "roles/bigquery.readSessionUser",
     "roles/storage.objectAdmin",
     "roles/artifactregistry.writer",
     "roles/run.admin",

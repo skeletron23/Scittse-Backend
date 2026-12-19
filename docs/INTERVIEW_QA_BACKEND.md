@@ -340,7 +340,8 @@ Expanding to **154 races (`2020–2026`, ~167K driver-laps)** adds weather (`Tra
 ---
 
 ## Update Log
-- **2026-12-19 (Phase 1):** Added Q62–Q66 covering `trainer/ingest_season.py`, manifest sharding, BigQuery partitioning + idempotency, `nvidia-nccl-cu12` image-size finding (`750 MB` trainer image), and 2020–2026 Cloud Run Job ingestion.
+- **2026-12-19 (Phase 2 Complete):** Cloud Run job `scittse-train-tyre-deg-69nrf` trained model `v_20261219_104914` on **35,563 clean dry laps / 60 races / 2,197 stints (`2023–2026`)** — **`22 / 22` circuits positive `R²`** (fixed legacy `1/23` bug!), **LORO live XGBoost `MAE = 0.3196s`, `R² = 0.6668`**, **Season-Forward (`2023–2024 → 2025–2026`) `MAE = 0.3483s`, `R² = 0.6302`**, **80% Quantile coverage `74.4%`**, **Cliff Classifier `ROC-AUC = 0.7015` (`66.7%` recall)**, total GCS artifact size **`1.54 MiB`**.
+- **2026-12-19 (Phase 1):** Added Q62–Q67 covering `trainer/ingest_season.py`, `trainer/ingest_openf1_season.py`, manifest sharding, BigQuery partitioning + idempotency, `nvidia-nccl-cu12` image-size finding, and 2023–2026 Cloud Run Job ingestion.
 - **2026-12-19:** Initial master edition covering all `[BUILT]` Phase 0 code (`base.py`, `fastf1_replay.py`, `compact_replay.py`, `openf1_live.py`, `stream_manager.py`, `main.py`, `export_replay.py`, `cache_cleanup.py`, GCP setup, CI/CD) + `[POSTMORTEM]` legacy ML audit + `[PLANNED]` Phases 1–6.
 
 ---
@@ -370,3 +371,14 @@ This reliably separates rain transitions even when FIA never threw a Safety Car 
 **A:** When our Cloud Run Job ran FastF1 `3.10.0` unauthenticated, Formula 1 returned `HTTP 401` (`No F1 account credentials available. Set F1_USERNAME and F1_PASSWORD`). Rather than forcing paid F1TV credentials or mixing old 13-inch `2020–2021` tyres, we pivoted cleanly to:
 - **Replay-only mode** (`source: Literal["compact", "fastf1"]` — live streaming disabled until needed later).
 - **Discarded `2020–2021`**, targeting modern **`2023–2026` (`96` races, 18-inch + 2026 eras)** via **OpenF1's free historical REST API** (`api.openf1.org/v1`: `/sessions`, `/drivers`, `/laps`, `/stints`, `/pit`, `/weather`, `/race_control`) — zero credentials, zero API keys, and native `stints` + `pit.lane_duration` + `i1/i2/st` speed traps!
+
+### Q68. What were the exact before-vs-after numbers comparing the legacy model vs. Phase 2 (`v_20261219_104914`)? `[BUILT]`
+**A:** Trained 100% in Cloud Run (`scittse-train-tyre-deg-69nrf`) on **35,563 clean dry laps across 60 races & 2,197 stints (`2023–2026`)**:
+- **Per-circuit `R² > 0`:** jumped from **`1 / 23` circuits** (legacy model memorized track length!) to **`22 / 22` circuits** (e.g., Japanese `0.7239`, Spanish `0.6767`, Singapore `0.6693`, Monaco `0.6672`, US `0.6646`, Italian `0.6138`, Qatar `0.6083`, Saudi `0.6020`).
+- **Leave-One-Race-Out CV (unseen circuits):** Live XGBoost **`MAE = 0.3196s`**, `RMSE = 0.5137s`, **`R² = 0.6668`** (cut error by **>50%** vs. compound-mean baseline `0.6453s`). Structural monotonic XGBoost `MAE = 0.5822s`, `R² = +0.1269` (fixed the old 5-race `-0.27`).
+- **GroupKFold-by-Stint CV:** Live XGBoost **`MAE = 0.3087s`, `R² = 0.6822`**.
+- **Season-Forward (`2023–2024 → 2025–2026`):** Live XGBoost **`MAE = 0.3483s`, `R² = 0.6302`** (~8× lower MAE than legacy `2.815s`!).
+- **Quantile `P10/P50/P90`:** `Pinball P10 = 0.1316`, `P50 = 0.2884`, `P90 = 0.1584`, **`80%` interval coverage = `74.4%`**.
+- **Cliff-Onset Classifier (`>= +0.45s` jump in next 1–2 laps):** **`ROC-AUC = 0.7015`**, **`Recall = 66.7%`**, `Precision = 20.5%` (positive rate `12.1%`).
+- **Two real cloud errors debugged:** (1) `db-dtypes` missing for BigQuery `.to_dataframe()` → switched to `.result().to_arrow().to_pandas()` + added `db-dtypes`; (2) `bigquery.readsessions.create` permission denied → granted **`roles/bigquery.readSessionUser`**.
+- **Artifact footprint:** All 6 exported native XGBoost JSON models + metadata fit in just **`1.54 MiB`** on GCS and logged automatically to Firestore `model_runs/v_20261219_104914`!
