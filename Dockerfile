@@ -12,6 +12,8 @@ COPY requirements-cloud.txt .
 RUN pip install --no-cache-dir -r requirements-cloud.txt
 
 COPY backend ./backend
+COPY trainer ./trainer
+COPY knowledge ./knowledge
 RUN mkdir -p /app/replays /tmp/replays
 
 EXPOSE 8080

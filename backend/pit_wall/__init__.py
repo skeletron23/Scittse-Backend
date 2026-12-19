@@ -1,7 +1,5 @@
-"""S.C.I.T.T.S.E. Pit Wall AI Race Engineer package.
+"""S.C.I.T.T.S.E. Pit Wall AI Race Engineer package."""
 
-Runtime modules are added progressively across Phases 3-6 as documented in
-docs/PIT_WALL_IMPLEMENTATION_PLAN.md.
-"""
+from backend.pit_wall.service import pit_wall_service
 
-__all__: list[str] = []
+__all__ = ["pit_wall_service"]

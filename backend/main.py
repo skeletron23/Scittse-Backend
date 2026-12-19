@@ -13,6 +13,8 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
+from backend.pit_wall.service import pit_wall_service
+from backend.routes.pit_wall import pitwall_websocket_endpoint, router as pit_wall_router
 from backend.routes.sessions import router as sessions_router
 from backend.routes.stream import router as stream_router
 from backend.stream_manager import stream_manager
@@ -20,7 +22,9 @@ from backend.stream_manager import stream_manager
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    stream_manager.set_loop(asyncio.get_running_loop())
+    loop = asyncio.get_running_loop()
+    stream_manager.set_loop(loop)
+    pit_wall_service.set_loop(loop)
     try:
         yield
     finally:
@@ -53,6 +57,7 @@ app.add_middleware(
 
 app.include_router(sessions_router)
 app.include_router(stream_router)
+app.include_router(pit_wall_router)
 
 
 @app.get("/api/health")
@@ -89,3 +94,8 @@ async def websocket_endpoint(websocket: WebSocket):
         pass
     finally:
         stream_manager.unsubscribe(q)
+
+
+@app.websocket("/ws/pitwall")
+async def pitwall_ws(websocket: WebSocket):
+    await pitwall_websocket_endpoint(websocket)

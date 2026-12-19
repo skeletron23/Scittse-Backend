@@ -2,6 +2,7 @@ import asyncio
 import threading
 from typing import Any
 
+from backend.pit_wall.service import pit_wall_service
 from backend.sources import (
     CompactReplaySource,
     FastF1ReplaySource,
@@ -187,6 +188,7 @@ class StreamManager:
                         msg_type = frame.get("type")
                         if msg_type == "session_init":
                             self.session_init = frame
+                            pit_wall_service.on_session_init(frame)
                             self.broadcast_from_thread(frame)
                             continue
 
@@ -197,10 +199,14 @@ class StreamManager:
 
                         if msg_type == "track_status":
                             self.track_status = frame
+                            pit_wall_service.on_track_status(frame)
+                        elif msg_type == "lap_complete":
+                            pit_wall_service.on_lap_complete(frame)
                         elif msg_type == "telemetry":
                             lap = frame.get("lap")
                             if isinstance(lap, int) and lap > self.current_lap:
                                 self.current_lap = lap
+                            pit_wall_service.on_telemetry(frame)
                             self.frame_count += 1
                         elif msg_type == "batch":
                             items = frame.get("items") or []
@@ -209,6 +215,7 @@ class StreamManager:
                                 lap = item.get("lap")
                                 if isinstance(lap, int) and lap > self.current_lap:
                                     self.current_lap = lap
+                                pit_wall_service.on_telemetry(item)
 
                         self.broadcast_from_thread(frame)
 
