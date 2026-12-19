@@ -54,11 +54,14 @@ def get_checkpointer():
         try:
             from langgraph_checkpoint_firestore import FirestoreSaver
 
-            _CHECKPOINTER = FirestoreSaver(project_id=cfg.gcp_project_id, collection="langgraph_checkpoints")
+            try:
+                _CHECKPOINTER = FirestoreSaver(project_id=cfg.gcp_project_id, collection_name="langgraph_checkpoints")
+            except TypeError:
+                _CHECKPOINTER = FirestoreSaver(project_id=cfg.gcp_project_id, collection="langgraph_checkpoints")
             _CHECKPOINTER_MODE = "firestore"
             return _CHECKPOINTER, _CHECKPOINTER_MODE
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"[PITWALL_WARN] FirestoreSaver init failed ({type(exc).__name__}: {exc}); falling back to MemorySaver.")
     try:
         from langgraph.checkpoint.memory import MemorySaver
 
@@ -78,14 +81,15 @@ def _get_llm():
         from langchain_google_vertexai import ChatVertexAI
 
         return ChatVertexAI(
-            model_name=cfg.llm_model,
+            model=cfg.llm_model,
             project=cfg.gcp_project_id,
             location=cfg.gcp_region,
             temperature=0.15,
-            max_output_tokens=320,
-            timeout=20,
+            max_tokens=512,
+            timeout=25,
         )
-    except Exception:
+    except Exception as exc:
+        print(f"[PITWALL_WARN] ChatVertexAI init failed ({type(exc).__name__}: {exc})")
         return None
 
 
@@ -353,5 +357,6 @@ def run_pitwall_agent(
             evidence_used=evidence_used,
             fallback=False,
         )
-    except Exception:
+    except Exception as exc:
+        print(f"[PITWALL_WARN] LangGraph agent failed ({type(exc).__name__}: {exc}); using deterministic fallback.")
         return _deterministic_engineer(state, driver, reference_driver, plan_holder, question=question, trigger=trigger)
