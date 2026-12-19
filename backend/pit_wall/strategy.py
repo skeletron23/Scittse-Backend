@@ -75,8 +75,8 @@ def detect_crossover_conditions(state: RaceState) -> dict[str, Any]:
     if state.track_status != "1":
         reason = f"Track under {state.track_status_label} — crossover detection paused for neutralised laps."
     elif live_inter_count >= 2 and dry_baseline and (
-        (recent_dry_med is not None and recent_dry_med < dry_baseline + 5.0 and live_slick_count >= 1)
-        or (recent_inter_med is not None and recent_inter_med <= dry_baseline * 1.085 and inter_drying_trend_s >= 1.2)
+        (recent_dry_med is not None and recent_dry_med < dry_baseline + 4.5 and live_slick_count >= 2)
+        or (recent_inter_med is not None and recent_inter_med <= dry_baseline * 1.06 and inter_drying_trend_s >= 1.5)
     ):
         signal = "BOX_SLICK_NOW"
         reason = f"Track drying rapidly (Inter pace improving {inter_drying_trend_s:+.1f}s/lap, within 8.5% of dry baseline)."
@@ -257,11 +257,11 @@ def optimize_pit_strategy(
 
     stay_out_cost = _simulate_stay_out()
     options = []
-    max_search = min(remaining_laps - 1, 18)
+    max_search = min(remaining_laps - 1, 22)
     for d_lap in range(0, max(1, max_search + 1)):
         for comp in candidate_compounds:
-            # Avoid putting a fragile SOFT on for >22 laps remaining
-            if comp == "SOFT" and (remaining_laps - d_lap) > 22:
+            # Avoid putting a fragile SOFT on for >18 laps remaining
+            if comp == "SOFT" and (remaining_laps - d_lap) > 18:
                 continue
             cost = _simulate_pit_at(d_lap, comp)
             options.append({
@@ -296,7 +296,7 @@ def optimize_pit_strategy(
                 "target_driver": ahead["abbreviation"],
                 "gap_ahead_s": round(gap_ahead, 2),
                 "est_outlap_gain_s": round(fresh_gain_est * 1.4, 2),
-                "viable": (fresh_gain_est * 1.4) >= gap_ahead * 0.65 and traffic is None,
+                "viable": (fresh_gain_est * 1.4) >= gap_ahead * 0.8 and traffic is None,
             }
 
     # Action determination
@@ -316,7 +316,7 @@ def optimize_pit_strategy(
         window = [cur_lap, cur_lap, min(total_laps - 1, cur_lap + 2)]
         box_now = True
         reason = f"Optimal stop window reached (L{best_lap} → {best['compound']}); tyre health {tyre_analysis['tyre_health_pct']:.0f}%."
-    elif undercut and undercut["viable"] and stint["tyre_life"] >= 10:
+    elif undercut and undercut["viable"] and stint["tyre_life"] >= 12 and (must_switch_compound or best_lap <= cur_lap + 5) and best_lap <= cur_lap + 6:
         action = "COVER_UNDERCUT"
         window = [cur_lap, cur_lap + 1, min(total_laps - 1, cur_lap + 3)]
         box_now = False

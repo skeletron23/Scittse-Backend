@@ -10,7 +10,7 @@ from backend.pit_wall.ops_monitor import get_ops_snapshot
 from backend.pit_wall.rag import rag_store
 from backend.pit_wall.replay_loader import load_ground_truth
 from backend.pit_wall.state import RaceState
-from backend.pit_wall.strategy import detect_crossover_conditions, optimize_pit_strategy
+from backend.pit_wall.strategy import detect_crossover_conditions, optimize_pit_strategy as run_pit_strategy
 from backend.pit_wall.telemetry_coach import analyze_driver_corners, pick_reference_driver
 from backend.pit_wall.tyre_model import TyreDegradationEngine, tyre_engine
 from trainer.pirelli_compounds import estimate_fuel_burn_s_per_lap
@@ -51,7 +51,7 @@ def build_pitwall_tools(
     def get_race_context() -> dict[str, Any]:
         """Get live position, gaps ahead/behind, closing rate, DRS window, track status, and active triggers."""
         tyre_res = _compute_tyre()
-        strat_res = optimize_pit_strategy(state, driver, engine, tyre_res)
+        strat_res = run_pit_strategy(state, driver, engine, tyre_res)
         ops = get_ops_snapshot(state, driver, tyre_res, strat_res)
         stint = state.get_driver_stint_summary(driver)
         return {
@@ -95,7 +95,7 @@ def build_pitwall_tools(
     def optimize_pit_strategy() -> dict[str, Any]:
         """Evaluate pit now vs stay out, optimal pit window, compound choice (2-compound dry rule), SC/VSC, undercut, and rejoin traffic."""
         tyre_res = _compute_tyre()
-        return optimize_pit_strategy(state, driver, engine, tyre_res)
+        return run_pit_strategy(state, driver, engine, tyre_res)
 
     @tool
     def check_crossover_conditions() -> dict[str, Any]:

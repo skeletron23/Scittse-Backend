@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from backend.pit_wall.config import get_config
+from backend.pit_wall.gcp_clients import get_firestore_client
 from backend.pit_wall.ops_monitor import get_ops_snapshot
 from backend.pit_wall.replay_loader import load_causal_state, load_ground_truth
 from backend.pit_wall.strategy import optimize_pit_strategy
@@ -17,17 +18,15 @@ from trainer.pirelli_compounds import estimate_fuel_burn_s_per_lap
 
 
 def _persist_eval_to_firestore(eval_id: str, payload: dict[str, Any]) -> bool:
-    cfg = get_config()
-    if not cfg.gcp_project_id:
+    client = get_firestore_client()
+    if client is None:
         return False
     try:
-        from google.cloud import firestore
-
-        client = firestore.Client(project=cfg.gcp_project_id, database=cfg.firestore_database)
         # Keep Firestore doc compact (summary + sampled timeline)
         client.collection("eval_runs").document(eval_id).set(payload)
         return True
-    except Exception:
+    except Exception as exc:
+        print(f"[PITWALL_WARN] Failed to persist eval_runs/{eval_id} ({type(exc).__name__}: {exc}).")
         return False
 
 
@@ -55,16 +54,24 @@ def validate_replay_for_driver(
     last_lap = min(end_lap or total_laps, max(actual_by_lap.keys()) if actual_by_lap else total_laps)
     eval_laps = list(range(max(2, start_lap), max(2, last_lap) + 1, max(1, step_laps)))
 
-    # Compute actual fuel-corrected deg relative to each stint's opening baseline
+    # Compute actual fuel-corrected deg relative to each stint's clean green baseline
     actual_deg_by_lap: dict[int, float] = {}
     for st in actual_stints:
-        slaps = [l for l in st["laps"] if l.get("time") and 45.0 <= l["time"] <= 180.0]
+        raw_slaps = [
+            l for l in st["laps"]
+            if l.get("time") and 45.0 <= l["time"] <= 180.0 and str(l.get("track_status", "1")) == "1"
+        ]
+        if len(raw_slaps) < 2:
+            continue
+        med_t = sorted(l["time"] for l in raw_slaps)[len(raw_slaps) // 2]
+        slaps = [l for l in raw_slaps if abs(l["time"] - med_t) <= 5.0]
         if len(slaps) < 2:
             continue
         fc = [l["time"] - fuel_rate * max(0, total_laps - int(l["lap"])) for l in slaps]
-        base = sorted(fc[: min(3, len(fc))])[min(3, len(fc)) // 2]
+        open_slice = sorted(fc[: min(5, len(fc))])
+        base = open_slice[min(1, len(open_slice) - 1)] if len(open_slice) >= 3 else open_slice[0]
         for l, v in zip(slaps, fc):
-            actual_deg_by_lap[int(l["lap"])] = max(-2.0, min(6.0, v - base))
+            actual_deg_by_lap[int(l["lap"])] = max(-0.5, min(3.5, v - base))
 
     timeline: list[dict[str, Any]] = []
     sq_errs: list[float] = []

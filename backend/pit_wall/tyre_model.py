@@ -267,14 +267,14 @@ class TyreDegradationEngine:
         recent = observed_deg_series[-3:]
         obs_mean = sum(recent) / len(recent)
         # Shrinkage weight grows smoothly as more clean laps accumulate in the stint
-        weight = min(0.65, n / (n + 5.0))
+        weight = min(0.55, n / (n + 6.0))
         shift = (obs_mean - prior_p50_at_now) * weight
         # Estimate observed slope over recent clean laps
         if len(observed_deg_series) >= 3:
             slope = (observed_deg_series[-1] - observed_deg_series[max(0, n - 4)]) / float(min(3, n - 1))
         else:
             slope = 0.0
-        return round(max(-0.8, min(1.5, shift)), 4), round(max(-0.3, min(0.8, slope)), 4)
+        return round(max(-0.35, min(1.2, shift)), 4), round(max(-0.2, min(0.6, slope)), 4)
 
     def analyze_stint(
         self,
@@ -297,14 +297,23 @@ class TyreDegradationEngine:
         self.ensure_loaded()
         comp = compound.upper()
 
-        # Compute causal fuel-corrected observed deg series in this stint
+        # Compute causal fuel-corrected observed deg series in this stint,
+        # filtering out SC/VSC/out-lap/Lap-1 slow outliers so the baseline is true green pace.
         observed_deg: list[float] = []
-        valid_times = [t for t in stint_lap_times if t and 45.0 <= t <= 180.0]
-        if len(valid_times) >= 2:
-            fc = [t - fuel_burn_s_per_lap * max(0, total_laps - (current_lap - len(valid_times) + i + 1)) for i, t in enumerate(valid_times)]
-            base_k = min(3, len(fc))
-            stint_base = sorted(fc[:base_k])[base_k // 2]
-            observed_deg = [max(-1.5, min(5.0, x - stint_base)) for x in fc]
+        raw_times = [t for t in stint_lap_times if t and 45.0 <= t <= 180.0]
+        if len(raw_times) >= 2:
+            raw_med = sorted(raw_times)[len(raw_times) // 2]
+            valid_times = [t for t in raw_times if abs(t - raw_med) <= 5.0]
+            if len(valid_times) < 2:
+                valid_times = raw_times
+            fc = [
+                t - fuel_burn_s_per_lap * max(0, total_laps - (current_lap - len(valid_times) + i + 1))
+                for i, t in enumerate(valid_times)
+            ]
+            # Anchor baseline on the fast opening clean pace (exclude lap 1/out-lap spikes)
+            open_slice = sorted(fc[: min(5, len(fc))])
+            stint_base = open_slice[min(1, len(open_slice) - 1)] if len(open_slice) >= 3 else open_slice[0]
+            observed_deg = [max(-0.5, min(3.5, x - stint_base)) for x in fc]
 
         prior_now = self.predict_structural(
             year, track_name, comp, float(tyre_life), stint_number,

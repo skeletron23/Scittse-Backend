@@ -11,8 +11,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 from backend.pit_wall.config import get_config
+from backend.pit_wall.gcp_clients import get_firestore_client
 from backend.pit_wall.graph import get_checkpointer, run_pitwall_agent
 from backend.pit_wall.ops_monitor import get_ops_snapshot
+from backend.pit_wall.rag import rag_store
 from backend.pit_wall.replay_loader import load_causal_state
 from backend.pit_wall.state import RaceState
 from backend.pit_wall.strategy import optimize_pit_strategy
@@ -153,16 +155,16 @@ class PitWallService:
             return
 
         def _write():
+            client = get_firestore_client()
+            if client is None:
+                return
             try:
-                from google.cloud import firestore
-
-                client = firestore.Client(project=cfg.gcp_project_id, database=cfg.firestore_database)
                 client.collection("radio_transmissions").document(entry["id"]).set({
                     **entry,
                     "created_at": datetime.now(timezone.utc).isoformat(),
                 })
-            except Exception:
-                pass
+            except Exception as exc:
+                print(f"[PITWALL_WARN] Failed to persist radio_transmissions/{entry['id']} ({type(exc).__name__}: {exc}).")
 
         threading.Thread(target=_write, daemon=True).start()
 
@@ -320,21 +322,81 @@ class PitWallService:
             persist_firestore=persist_firestore,
         )
 
+    def create_debrief(
+        self,
+        replay_file: str,
+        driver: int,
+        reference_driver: int | None = None,
+        index_to_rag: bool = True,
+        persist_firestore: bool = True,
+    ) -> dict[str, Any]:
+        """Generate a structured post-race engineering debrief & optionally index into RAG."""
+        val = validate_replay_for_driver(
+            replay_file=replay_file,
+            driver=driver,
+            reference_driver=reference_driver,
+            start_lap=5,
+            end_lap=None,
+            step_laps=4,
+            persist_firestore=persist_firestore,
+        )
+        m = val["metrics"]
+        stints_txt = ", ".join(
+            f"S{s['stint']}:{s['compound']}(L{s['start_lap']}-{s['end_lap']})"
+            for s in val["actual_stints"]
+        ) or "none"
+        pits_txt = ", ".join(
+            f"L{p['lap']} {p.get('in_compound', '?')}->{p.get('out_compound', '?')}"
+            for p in val["actual_pit_stops"]
+        ) or "none"
+        summary = (
+            f"[Post-Race Debrief — {val['session_id']} Driver #{driver}]\n"
+            f"Model: {val['model_version']} | Laps evaluated: {val['laps_evaluated']}\n"
+            f"Actual stints: {stints_txt}\n"
+            f"Actual pit stops: {pits_txt}\n"
+            f"ML deg MAE: {m['ml_deg_mae_s']}s (RMSE {m['ml_deg_rmse_s']}s, n={m['ml_samples']})\n"
+            f"Pit timing MAE: {m['pit_timing_mae_laps']} laps "
+            f"(within ±2L: {m['pit_within_2_laps_rate']}, compound match: {m['compound_match_rate']})."
+        )
+        indexed = False
+        if index_to_rag:
+            indexed = rag_store.index_debrief(
+                session_id=val["session_id"],
+                driver=driver,
+                summary=summary,
+                metadata={
+                    "eval_id": val["eval_id"],
+                    "model_version": val["model_version"],
+                    "replay_file": replay_file,
+                },
+            )
+        return {
+            "eval_id": val["eval_id"],
+            "session_id": val["session_id"],
+            "driver": driver,
+            "summary": summary,
+            "metrics": m,
+            "actual_stints": val["actual_stints"],
+            "actual_pit_stops": val["actual_pit_stops"],
+            "indexed_to_rag": indexed,
+            "persisted_firestore": val.get("persisted_firestore", False),
+        }
+
     def get_model_metrics(self) -> dict[str, Any]:
         tyre_engine.ensure_loaded()
         return tyre_engine.meta or {"available": False, "reason": "No model metadata loaded."}
 
     def list_eval_runs(self, limit: int = 20) -> list[dict[str, Any]]:
-        cfg = get_config()
-        if not cfg.gcp_project_id:
+        client = get_firestore_client()
+        if client is None:
             return []
         try:
             from google.cloud import firestore
 
-            client = firestore.Client(project=cfg.gcp_project_id, database=cfg.firestore_database)
             docs = client.collection("eval_runs").order_by("created_at", direction=firestore.Query.DESCENDING).limit(limit).stream()
             return [d.to_dict() for d in docs]
-        except Exception:
+        except Exception as exc:
+            print(f"[PITWALL_WARN] Failed to list eval_runs ({type(exc).__name__}: {exc}).")
             return []
 
 

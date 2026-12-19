@@ -46,6 +46,14 @@ class ValidateRequest(BaseModel):
     persist_firestore: bool = Field(default=True)
 
 
+class DebriefRequest(BaseModel):
+    replay_file: str = Field(..., min_length=3)
+    driver: int = Field(..., ge=1, le=99)
+    reference_driver: int | None = Field(default=None, ge=1, le=99)
+    index_to_rag: bool = Field(default=True)
+    persist_firestore: bool = Field(default=True)
+
+
 class PlanUpdate(BaseModel):
     plan: Literal["PLAN A", "PLAN B", "PLAN C"]
     target_lap: int | None = None
