@@ -340,6 +340,7 @@ Expanding to **154 races (`2020–2026`, ~167K driver-laps)** adds weather (`Tra
 ---
 
 ## Update Log
+- **2026-12-19 (Phases 3 & 4 Complete):** Built `trainer/index_knowledge.py`, `backend/pit_wall/{rag,replay_loader,state,tyre_model,telemetry_coach,strategy,ops_monitor}.py`, and generated [EVAL_REPORT_PHASE3_4.md](file:///c:/Users/agarw/OneDrive/Documents/GitHub/Scittse-Backend/docs/EVAL_REPORT_PHASE3_4.md). Verified **`6.08 ms` pure-Python ML inference**, **`0` monotonicity violations**, **`5/5` RAG Recall@1**, and **exact lap + exact compound matches** on BOTH `2024 British GP` crossovers (HAM `L27 MED->INTER` & `L38 INTER->SOFT`)!
 - **2026-12-19 (Phase 2 Complete):** Cloud Run job `scittse-train-tyre-deg-69nrf` trained model `v_20261219_104914` on **35,563 clean dry laps / 60 races / 2,197 stints (`2023–2026`)** — **`22 / 22` circuits positive `R²`** (fixed legacy `1/23` bug!), **LORO live XGBoost `MAE = 0.3196s`, `R² = 0.6668`**, **Season-Forward (`2023–2024 → 2025–2026`) `MAE = 0.3483s`, `R² = 0.6302`**, **80% Quantile coverage `74.4%`**, **Cliff Classifier `ROC-AUC = 0.7015` (`66.7%` recall)**, total GCS artifact size **`1.54 MiB`**.
 - **2026-12-19 (Phase 1):** Added Q62–Q67 covering `trainer/ingest_season.py`, `trainer/ingest_openf1_season.py`, manifest sharding, BigQuery partitioning + idempotency, `nvidia-nccl-cu12` image-size finding, and 2023–2026 Cloud Run Job ingestion.
 - **2026-12-19:** Initial master edition covering all `[BUILT]` Phase 0 code (`base.py`, `fastf1_replay.py`, `compact_replay.py`, `openf1_live.py`, `stream_manager.py`, `main.py`, `export_replay.py`, `cache_cleanup.py`, GCP setup, CI/CD) + `[POSTMORTEM]` legacy ML audit + `[PLANNED]` Phases 1–6.
@@ -382,3 +383,10 @@ This reliably separates rain transitions even when FIA never threw a Safety Car 
 - **Cliff-Onset Classifier (`>= +0.45s` jump in next 1–2 laps):** **`ROC-AUC = 0.7015`**, **`Recall = 66.7%`**, `Precision = 20.5%` (positive rate `12.1%`).
 - **Two real cloud errors debugged:** (1) `db-dtypes` missing for BigQuery `.to_dataframe()` → switched to `.result().to_arrow().to_pandas()` + added `db-dtypes`; (2) `bigquery.readsessions.create` permission denied → granted **`roles/bigquery.readSessionUser`**.
 - **Artifact footprint:** All 6 exported native XGBoost JSON models + metadata fit in just **`1.54 MiB`** on GCS and logged automatically to Firestore `model_runs/v_20261219_104914`!
+
+### Q69. What strategy bugs did your Phase 4 real-replay eval catch and fix immediately? `[BUILT]` `[POSTMORTEM]`
+**A:** Running `scripts/run_phase3_4_eval.py` across real races caught 4 concrete flaws before wiring up the LLM:
+1. **VSC lap mistaken for rain (`2026 Australian GP`):** `detect_crossover_conditions` previously included neutralized laps → fixed by filtering strictly to `track_status == "1"` green laps.
+2. **Stale drying window (`2024 British GP L38`):** A 2-lap window diluted the sudden drying signal with older wet laps → fixed by using the latest lap + `inter_drying_trend_s`. Result: **exact `L38 INTER->SOFT` match (`8.47 ms`)** AND **exact `L27 MED->INTER` match (`9.54 ms`)** even while `track_status` stayed `GREEN`!
+3. **Tree saturation on long `SOFT` stints (`2023 Dutch GP`):** XGBoost leaves plateau beyond max observed `SOFT` age, causing the optimizer to suggest staying out to the checkered flag → fixed with compound-specific linear tail cliff extrapolation (`SOFT > 20L`, `MED > 28L`, `HARD > 38L`).
+4. **XGBoost 3.2 JSON `base_score` quirk:** Bracketed string format (`"[4.1398287E-1]"`) + `binary:logistic` logit transform handled cleanly in `_XGBJsonModel` (`6.08 ms` p50, parity `1e-08` to `0.004` vs native `xgboost`).

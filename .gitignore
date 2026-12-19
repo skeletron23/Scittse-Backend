@@ -13,6 +13,7 @@ __pycache__/
 # Large Local Data & Exports (hosted in GCS / generated locally)
 cache/
 replays/
+backend/pit_wall/models_cache/
 *.sqlite
 *.ff1pkl
 *.parquet
