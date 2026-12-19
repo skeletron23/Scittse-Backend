@@ -33,6 +33,7 @@ steps:
       - "--timeout=3600"
       - "--session-affinity"
       - "--set-env-vars=GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=${_REGION},REPLAYS_GCS_BUCKET=${_GCS_BUCKET},FIRESTORE_DATABASE=(default),BIGQUERY_DATASET=${_BQ_DATASET},PITWALL_LLM_MODEL=${_LLM_MODEL},PITWALL_LLM_LOCATION=${_LLM_LOCATION},PITWALL_DEBRIEF_MODEL=${_DEBRIEF_MODEL},PITWALL_EMBEDDING_MODEL=${_EMBEDDING_MODEL},CORS_ALLOW_ORIGINS=https://scittse.netlify.app"
+      - "--set-secrets=GEMINI_API_KEY=gemini-api-key:latest"
 
 substitutions:
   _REGION: us-central1
@@ -40,9 +41,9 @@ substitutions:
   _SERVICE: scittse-backend
   _GCS_BUCKET: scittse-backend-replays
   _BQ_DATASET: scittse
-  _LLM_MODEL: gemini-3.5-flash
+  _LLM_MODEL: gemini-3.5-flash-lite
   _LLM_LOCATION: global
-  _DEBRIEF_MODEL: gemini-3.5-flash
+  _DEBRIEF_MODEL: gemini-3.5-flash-lite
   _EMBEDDING_MODEL: text-embedding-005
 
 images:

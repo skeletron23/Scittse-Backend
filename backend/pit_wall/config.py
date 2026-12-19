@@ -17,10 +17,11 @@ class PitWallConfig:
     evals_prefix: str = "evals"
     firestore_database: str = "(default)"
     bigquery_dataset: str = "scittse"
-    llm_model: str = "gemini-3.5-flash"
+    llm_model: str = "gemini-3.5-flash-lite"
     llm_location: str = "global"
-    debrief_model: str = "gemini-3.5-flash"
+    debrief_model: str = "gemini-3.5-flash-lite"
     embedding_model: str = "text-embedding-005"
+    gemini_api_key: str = ""
 
     @classmethod
     def from_env(cls) -> "PitWallConfig":
@@ -34,10 +35,11 @@ class PitWallConfig:
             evals_prefix=os.getenv("EVALS_GCS_PREFIX", "evals").strip().strip("/"),
             firestore_database=os.getenv("FIRESTORE_DATABASE", "(default)").strip(),
             bigquery_dataset=os.getenv("BIGQUERY_DATASET", "scittse").strip(),
-            llm_model=os.getenv("PITWALL_LLM_MODEL", "gemini-3.5-flash").strip(),
+            llm_model=os.getenv("PITWALL_LLM_MODEL", "gemini-3.5-flash-lite").strip(),
             llm_location=os.getenv("PITWALL_LLM_LOCATION", "global").strip(),
-            debrief_model=os.getenv("PITWALL_DEBRIEF_MODEL", "gemini-3.5-flash").strip(),
+            debrief_model=os.getenv("PITWALL_DEBRIEF_MODEL", "gemini-3.5-flash-lite").strip(),
             embedding_model=os.getenv("PITWALL_EMBEDDING_MODEL", "text-embedding-005").strip(),
+            gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
         )
 
 

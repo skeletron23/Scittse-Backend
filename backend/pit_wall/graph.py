@@ -81,6 +81,20 @@ def get_checkpointer():
 
 def _get_llm():
     cfg = get_config()
+    if cfg.gemini_api_key:
+        try:
+            from langchain_google_genai import ChatGoogleGenerativeAI
+
+            return ChatGoogleGenerativeAI(
+                model=cfg.llm_model,
+                google_api_key=cfg.gemini_api_key,
+                temperature=0.15,
+                max_output_tokens=2048,
+                max_retries=1,
+            )
+        except Exception as exc:
+            print(f"[PITWALL_WARN] ChatGoogleGenerativeAI init failed ({type(exc).__name__}: {exc})")
+            return None
     if not cfg.gcp_project_id:
         return None
     try:
