@@ -1,0 +1,182 @@
+{
+  "generated_at": "2026-12-19T12:26:52.853787+00:00",
+  "model_version": "v_20261219_104914",
+  "scenarios_run": 5,
+  "elapsed_total_s": 183.44,
+  "aggregate": {
+    "mean_ml_deg_mae_s": 0.3776,
+    "mean_pit_timing_mae_laps": 7.5,
+    "mean_pit_within_2_laps_rate": 0.3,
+    "mean_compound_match_rate": 0.25
+  },
+  "runs": [
+    {
+      "replay_file": "2023_dutch_grand_prix_r.jsonl.gz",
+      "session_id": "2023-Dutch Grand Prix-R",
+      "driver": 1,
+      "metrics": {
+        "ml_deg_mae_s": 0.3909,
+        "ml_deg_rmse_s": 0.5353,
+        "ml_samples": 7,
+        "pit_timing_mae_laps": 2.0,
+        "pit_within_2_laps_rate": 1.0,
+        "compound_match_rate": 0.0,
+        "actual_pit_stops_count": 6
+      },
+      "actual_pit_stops": [
+        {
+          "lap": 3,
+          "in_compound": "SOFT",
+          "out_compound": "INTERMEDIATE",
+          "timestamp": 3924.761
+        },
+        {
+          "lap": 12,
+          "in_compound": "INTERMEDIATE",
+          "out_compound": "SOFT",
+          "timestamp": 4704.006
+        },
+        {
+          "lap": 50,
+          "in_compound": "SOFT",
+          "out_compound": null,
+          "timestamp": 7851.816
+        },
+        {
+          "lap": 62,
+          "in_compound": "SOFT",
+          "out_compound": "INTERMEDIATE",
+          "timestamp": 8770.579
+        },
+        {
+          "lap": 64,
+          "in_compound": "INTERMEDIATE",
+          "out_compound": "WET",
+          "timestamp": 8965.98
+        },
+        {
+          "lap": 64,
+          "in_compound": "WET",
+          "out_compound": "INTERMEDIATE",
+          "timestamp": 9110.901
+        }
+      ],
+      "elapsed_s": 41.22,
+      "persisted_firestore": false
+    },
+    {
+      "replay_file": "2024_british_grand_prix_r.jsonl.gz",
+      "session_id": "2024-British Grand Prix-R",
+      "driver": 44,
+      "metrics": {
+        "ml_deg_mae_s": 0.7067,
+        "ml_deg_rmse_s": 1.0772,
+        "ml_samples": 6,
+        "pit_timing_mae_laps": 5.0,
+        "pit_within_2_laps_rate": 0.0,
+        "compound_match_rate": 0.5,
+        "actual_pit_stops_count": 2
+      },
+      "actual_pit_stops": [
+        {
+          "lap": 27,
+          "in_compound": "MEDIUM",
+          "out_compound": "INTERMEDIATE",
+          "timestamp": 6020.443
+        },
+        {
+          "lap": 38,
+          "in_compound": "INTERMEDIATE",
+          "out_compound": "SOFT",
+          "timestamp": 7152.604
+        }
+      ],
+      "elapsed_s": 36.49,
+      "persisted_firestore": false
+    },
+    {
+      "replay_file": "2025_british_grand_prix_r.jsonl.gz",
+      "session_id": "2025-British Grand Prix-R",
+      "driver": 4,
+      "metrics": {
+        "ml_deg_mae_s": 0.3977,
+        "ml_deg_rmse_s": 0.6433,
+        "ml_samples": 6,
+        "pit_timing_mae_laps": 8.5,
+        "pit_within_2_laps_rate": 0.5,
+        "compound_match_rate": null,
+        "actual_pit_stops_count": 2
+      },
+      "actual_pit_stops": [
+        {
+          "lap": 11,
+          "in_compound": "INTERMEDIATE",
+          "out_compound": null,
+          "timestamp": 4642.454
+        },
+        {
+          "lap": 44,
+          "in_compound": "INTERMEDIATE",
+          "out_compound": "MEDIUM",
+          "timestamp": 8448.475
+        }
+      ],
+      "elapsed_s": 43.07,
+      "persisted_firestore": false
+    },
+    {
+      "replay_file": "2026_australian_grand_prix_r.jsonl.gz",
+      "session_id": "2026-Australian Grand Prix-R",
+      "driver": 16,
+      "metrics": {
+        "ml_deg_mae_s": 0.1392,
+        "ml_deg_rmse_s": 0.1873,
+        "ml_samples": 5,
+        "pit_timing_mae_laps": 9.0,
+        "pit_within_2_laps_rate": 0.0,
+        "compound_match_rate": 0.5,
+        "actual_pit_stops_count": 1
+      },
+      "actual_pit_stops": [
+        {
+          "lap": 25,
+          "in_compound": "MEDIUM",
+          "out_compound": "HARD",
+          "timestamp": 5963.95
+        }
+      ],
+      "elapsed_s": 36.76,
+      "persisted_firestore": false
+    },
+    {
+      "replay_file": "2026_british_grand_prix_r.jsonl.gz",
+      "session_id": "2026-British Grand Prix-R",
+      "driver": 31,
+      "metrics": {
+        "ml_deg_mae_s": 0.2536,
+        "ml_deg_rmse_s": 0.3963,
+        "ml_samples": 7,
+        "pit_timing_mae_laps": 13.0,
+        "pit_within_2_laps_rate": 0.0,
+        "compound_match_rate": 0.0,
+        "actual_pit_stops_count": 2
+      },
+      "actual_pit_stops": [
+        {
+          "lap": 21,
+          "in_compound": "MEDIUM",
+          "out_compound": "HARD",
+          "timestamp": 5382.691
+        },
+        {
+          "lap": 47,
+          "in_compound": "HARD",
+          "out_compound": "SOFT",
+          "timestamp": 7968.013
+        }
+      ],
+      "elapsed_s": 25.81,
+      "persisted_firestore": false
+    }
+  ]
+}
