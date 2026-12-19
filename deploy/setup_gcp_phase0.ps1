@@ -101,7 +101,11 @@ $roles = @(
     "roles/datastore.user",
     "roles/bigquery.dataEditor",
     "roles/bigquery.jobUser",
-    "roles/storage.objectAdmin"
+    "roles/storage.objectAdmin",
+    "roles/artifactregistry.writer",
+    "roles/run.admin",
+    "roles/iam.serviceAccountUser",
+    "roles/logging.logWriter"
 )
 foreach ($role in $roles) {
     gcloud projects add-iam-policy-binding $ProjectId `
