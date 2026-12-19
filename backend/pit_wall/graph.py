@@ -3,7 +3,7 @@
 Flow:
   ingest_context -> trigger_router -> (engineer_agent <-> ToolNode [<=4 hops]) -> format_radio
 
-Uses `ChatVertexAI` (gemini-2.5-flash) + `FirestoreSaver` on Cloud Run with
+Uses `ChatVertexAI` (gemini-3.5-flash on global endpoint) + `FirestoreSaver` on Cloud Run with
 native IAM auth. When running offline or if Vertex AI is temporarily unavailable,
 gracefully synthesizes a crisp, tool-grounded deterministic `RadioTransmission`
 so the pit wall never goes silent.
@@ -11,6 +11,7 @@ so the pit wall never goes silent.
 
 from __future__ import annotations
 
+import inspect
 import operator
 import re
 from typing import Annotated, Any, Literal, TypedDict
@@ -54,10 +55,15 @@ def get_checkpointer():
         try:
             from langgraph_checkpoint_firestore import FirestoreSaver
 
-            try:
-                _CHECKPOINTER = FirestoreSaver(project_id=cfg.gcp_project_id, collection_name="langgraph_checkpoints")
-            except TypeError:
-                _CHECKPOINTER = FirestoreSaver(project_id=cfg.gcp_project_id, collection="langgraph_checkpoints")
+            params = set(inspect.signature(FirestoreSaver.__init__).parameters.keys())
+            kwargs: dict[str, Any] = {"project_id": cfg.gcp_project_id}
+            if "checkpoints_collection" in params:
+                kwargs["checkpoints_collection"] = "langgraph_checkpoints"
+            elif "collection_name" in params:
+                kwargs["collection_name"] = "langgraph_checkpoints"
+            elif "collection" in params:
+                kwargs["collection"] = "langgraph_checkpoints"
+            _CHECKPOINTER = FirestoreSaver(**kwargs)
             _CHECKPOINTER_MODE = "firestore"
             return _CHECKPOINTER, _CHECKPOINTER_MODE
         except Exception as exc:
@@ -83,10 +89,10 @@ def _get_llm():
         return ChatVertexAI(
             model=cfg.llm_model,
             project=cfg.gcp_project_id,
-            location=cfg.gcp_region,
+            location=cfg.llm_location,
             temperature=0.15,
-            max_tokens=512,
-            timeout=25,
+            max_tokens=2048,
+            timeout=45,
         )
     except Exception as exc:
         print(f"[PITWALL_WARN] ChatVertexAI init failed ({type(exc).__name__}: {exc})")
@@ -232,6 +238,20 @@ def _deterministic_engineer(
     )
 
 
+def _extract_message_text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict) and item.get("type", "text") == "text" and item.get("text"):
+                parts.append(str(item["text"]))
+        return "\n".join(parts)
+    return str(content or "")
+
+
 def run_pitwall_agent(
     state: RaceState,
     driver: int,
@@ -332,7 +352,9 @@ def run_pitwall_agent(
                     if tname and tname not in evidence_used:
                         evidence_used.append(tname)
                 if m.content:
-                    final_text = m.content if isinstance(m.content, str) else str(m.content)
+                    extracted = _extract_message_text(m.content)
+                    if extracted.strip():
+                        final_text = extracted
 
         # Clean fallback if empty
         if not final_text.strip():

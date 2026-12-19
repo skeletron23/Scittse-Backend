@@ -181,6 +181,7 @@ class PitWallService:
             "active_plan": self.plan_holder.get("active_plan", "PLAN A"),
             "model_version": tyre_engine.meta.get("version", "fallback"),
             "llm_model": cfg.llm_model,
+            "llm_location": cfg.llm_location,
             "llm_enabled": bool(cfg.gcp_project_id),
             "checkpointer": ck_mode,
             "radio_count": len(self.radio_log),

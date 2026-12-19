@@ -99,6 +99,13 @@ def pitwall_model_metrics():
     return pit_wall_service.get_model_metrics()
 
 
+@router.get("/rag")
+def pitwall_rag_search(q: str = Query(..., min_length=2), k: int = Query(3, ge=1, le=8)):
+    from backend.pit_wall.rag import rag_store
+
+    return rag_store.search(q, k=k)
+
+
 async def pitwall_websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     q = pit_wall_service.subscribe()

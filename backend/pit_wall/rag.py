@@ -99,7 +99,8 @@ class PitWallRAG:
                 embedding_service=embeddings,
                 client=client,
             )
-        except Exception:
+        except Exception as exc:
+            print(f"[PITWALL_WARN] FirestoreVectorStore init failed ({type(exc).__name__}: {exc}); using local fallback.")
             self._fs_store = None
         return self._fs_store
 
@@ -161,8 +162,8 @@ class PitWallRAG:
                             for d, sc in docs_and_scores
                         ],
                     }
-            except Exception:
-                pass
+            except Exception as exc:
+                print(f"[PITWALL_WARN] FirestoreVectorStore query failed ({type(exc).__name__}: {exc}); using local fallback.")
 
         hits = self._search_local(query, k=k)
         return {
