@@ -10,8 +10,8 @@ router = APIRouter(prefix="/api/stream", tags=["stream"])
 
 
 class StartStreamRequest(BaseModel):
-    source: Literal["compact", "fastf1", "openf1"] = "compact"
-    year: int = Field(2024, ge=2018, le=2030)
+    source: Literal["compact", "fastf1"] = "compact"
+    year: int = Field(2024, ge=2022, le=2030)
     track: str = "British Grand Prix"
     session: str = "R"
     drivers: list[int] | str = "all"

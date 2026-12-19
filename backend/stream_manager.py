@@ -142,14 +142,9 @@ class StreamManager:
             def _worker():
                 try:
                     if resolved_source == "openf1":
-                        if OpenF1LiveSource is None:
-                            raise RuntimeError(
-                                "OpenF1 live source requires websocket-client. "
-                                "Install with: pip install websocket-client"
-                            )
-                        src = OpenF1LiveSource(
-                            drivers_filter=driver_filter,
-                            stop_event=stop_ev,
+                        raise RuntimeError(
+                            "Live streaming is currently disabled (replay-only mode). "
+                            "Use 'compact' or 'fastf1' replay sources."
                         )
                     elif resolved_source == "compact":
                         target_file = (compact_entry["file"] if compact_entry else None) or replay_file

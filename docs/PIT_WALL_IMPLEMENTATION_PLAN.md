@@ -4,7 +4,7 @@
 >
 > - **Free storage stack (no PostgreSQL cost):** **Firestore** (memory + RAG + logs), **BigQuery** (analytics & ML dataset), and **Cloud Storage** (replays + models).
 > - **Cloud-only compute:** All data extraction, ML training, tuning, and evals run on **GCP** — zero local compute needed.
-> - **Full dataset:** **2020–2026 F1 seasons (154 Grands Prix, ~167,000 laps)**.
+> - **Full dataset:** **2023–2026 F1 seasons (96 race sessions, ~100K+ laps)** via **OpenF1 free historical REST API** (zero F1TV credentials needed; 2020–2021 discarded and live streaming deferred to focus on replays + AI agent + ML).
 > - **Automatic cache cleanup:** Every cloud ingestion job uses an automatic tool (`trainer/cache_cleanup.py`) + a **GCS Lifecycle Rule** (`deploy/gcs_lifecycle_cleanup.json`) to delete raw FastF1 `.ff1pkl` cache files immediately after upload so storage stays well under the 5 GB free cap.
 
 ---

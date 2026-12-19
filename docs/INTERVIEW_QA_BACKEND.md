@@ -340,4 +340,33 @@ Expanding to **154 races (`2020–2026`, ~167K driver-laps)** adds weather (`Tra
 ---
 
 ## Update Log
+- **2026-12-19 (Phase 1):** Added Q62–Q66 covering `trainer/ingest_season.py`, manifest sharding, BigQuery partitioning + idempotency, `nvidia-nccl-cu12` image-size finding (`750 MB` trainer image), and 2020–2026 Cloud Run Job ingestion.
 - **2026-12-19:** Initial master edition covering all `[BUILT]` Phase 0 code (`base.py`, `fastf1_replay.py`, `compact_replay.py`, `openf1_live.py`, `stream_manager.py`, `main.py`, `export_replay.py`, `cache_cleanup.py`, GCP setup, CI/CD) + `[POSTMORTEM]` legacy ML audit + `[PLANNED]` Phases 1–6.
+
+---
+
+## 14. Phase 1 Additions: Cloud Ingestion & Data Engineering (`[BUILT]`)
+
+### Q62. How do 7 parallel season ingestion jobs (`2020–2026`) avoid overwriting `replays/manifest.json`? `[BUILT]`
+**A:** **Manifest sharding + atomic merge.** Each Cloud Run Job execution writes only to its own isolated shard `replays/manifests/season_{year}.json`. After all season jobs finish, `trainer/rebuild_manifest.py` reads the base manifest + every shard, verifies each referenced `.jsonl.gz` exists in GCS, sorts them, and publishes the unified `replays/manifest.json`. Zero write-write race conditions!
+
+### Q63. How do you make BigQuery season reloads idempotent without duplicating rows? `[BUILT]`
+**A:** Before loading `laps_{year}.parquet`, `ingest_season.py` checks if the target table exists; if so, it executes `DELETE FROM \`table\` WHERE year = {year}` and then runs a `WRITE_APPEND` Parquet load. Tables are created on first run with **integer-range partitioning on `year` (`2020..2031`, interval `1`)** and **clustering on `track_name, compound`** so analytical queries scan only the relevant season/circuit bytes (staying way under BigQuery's `1 TiB/mo` free quota).
+
+### Q64. How does `ingest_season.py` catch `2024 British GP`-style rain crossovers when `track_status` says `GREEN`? `[BUILT]`
+**A:** `_detect_lap_regime()` computes a dry pace reference (`dry_ref_s` = 10th percentile of clean slick laps in that race) and labels every lap:
+- `WET` if compound is `INTERMEDIATE` or `WET`.
+- `CROSSOVER` if `rainfall == True` OR `lap_time_s > dry_ref_s * 1.09`.
+- `DRY` otherwise.
+This reliably separates rain transitions even when FIA never threw a Safety Car or Yellow flag!
+
+### Q65. How do you estimate dirty-air traffic laps from FastF1 lap timing? `[BUILT]`
+**A:** `_compute_dirty_air_gaps()` sorts each lap's crossing timestamps (`Time`) across all drivers and calculates `gap_to_car_ahead_s = t[i] - t[i-1]`. Any lap with `gap < 1.5s` is flagged `in_dirty_air = True` so Phase 2 training can filter or weight down turbulent-air pace loss instead of mislabeling it as tyre wear.
+
+### Q66. Why did the `scittse-trainer` Docker image hit ~750 MB in Artifact Registry? `[POSTMORTEM]`
+**A:** The default `xgboost` PyPI wheel bundles NVIDIA CUDA libraries (`nvidia-nccl-cu12`) even when running on CPU-only Cloud Run Jobs! That pushed total AR size (`scittse-backend` `205.85 MB` + `scittse-trainer` `~750 MB`) to **`955.69 MB`** (~444 MB above the `512 MB` free tier, ~₹3.50/month). Mitigation: use CPU-only XGBoost (`xgboost-cpu` / `--no-deps` or multi-stage strip) or delete `scittse-trainer` once Phase 1/2 finish.
+
+### Q67. Why did FastF1 fail in Cloud Run (`HTTP 401`), and why switch cloud ML ingestion to OpenF1 historical REST API (`2023–2026`)? `[BUILT]` `[POSTMORTEM]`
+**A:** When our Cloud Run Job ran FastF1 `3.10.0` unauthenticated, Formula 1 returned `HTTP 401` (`No F1 account credentials available. Set F1_USERNAME and F1_PASSWORD`). Rather than forcing paid F1TV credentials or mixing old 13-inch `2020–2021` tyres, we pivoted cleanly to:
+- **Replay-only mode** (`source: Literal["compact", "fastf1"]` — live streaming disabled until needed later).
+- **Discarded `2020–2021`**, targeting modern **`2023–2026` (`96` races, 18-inch + 2026 eras)** via **OpenF1's free historical REST API** (`api.openf1.org/v1`: `/sessions`, `/drivers`, `/laps`, `/stints`, `/pit`, `/weather`, `/race_control`) — zero credentials, zero API keys, and native `stints` + `pit.lane_duration` + `i1/i2/st` speed traps!
