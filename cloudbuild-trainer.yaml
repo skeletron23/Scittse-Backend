@@ -1,0 +1,26 @@
+# Cloud-only build for the heavy ML / FastF1 ingestion trainer image.
+# Run with:
+#   gcloud builds submit --project=scittse-backend --config=cloudbuild-trainer.yaml .
+
+steps:
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - "build"
+      - "-f"
+      - "Dockerfile.trainer"
+      - "-t"
+      - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_IMAGE}:latest"
+      - "."
+
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - "push"
+      - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_IMAGE}:latest"
+
+substitutions:
+  _REGION: us-central1
+  _REPO: scittse
+  _IMAGE: scittse-trainer
+
+images:
+  - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_IMAGE}:latest"
