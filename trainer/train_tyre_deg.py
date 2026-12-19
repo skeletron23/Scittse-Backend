@@ -94,7 +94,7 @@ def _load_from_bigquery(project_id: str, dataset_id: str) -> pd.DataFrame:
 
     client = bigquery.Client(project=project_id)
     query = f"SELECT * FROM `{project_id}.{dataset_id}.race_laps` WHERE year >= 2023"
-    return client.query(query).to_dataframe()
+    return client.query(query).result().to_arrow().to_pandas()
 
 
 def _upload_dir_to_gcs(bucket_name: str, local_dir: Path, gcs_prefix: str) -> list[str]:
