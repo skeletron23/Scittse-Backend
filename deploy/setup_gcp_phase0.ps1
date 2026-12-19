@@ -91,6 +91,12 @@ if (-not $arExists) {
         --project=$ProjectId `
         --description="S.C.I.T.T.S.E. backend & cloud trainer images"
 }
+$arPolicyPath = Join-Path $PSScriptRoot "ar_cleanup_policy.json"
+gcloud artifacts repositories set-cleanup-policies $ArtifactRepo `
+    --location=$Region `
+    --project=$ProjectId `
+    --policy=$arPolicyPath `
+    --no-dry-run
 
 # 6. Grant IAM roles to default compute / Cloud Run service account
 Write-Host "[6/6] Binding IAM roles to Cloud Run / Compute service account..."
