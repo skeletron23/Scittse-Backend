@@ -1,0 +1,26 @@
+{
+  "lifecycle": {
+    "rule": [
+      {
+        "action": {
+          "type": "Delete"
+        },
+        "condition": {
+          "age": 1,
+          "matchesPrefix": [
+            "fastf1_cache/",
+            "tmp/fastf1_cache/"
+          ]
+        }
+      },
+      {
+        "action": {
+          "type": "AbortIncompleteMultipartUpload"
+        },
+        "condition": {
+          "age": 1
+        }
+      }
+    ]
+  }
+}

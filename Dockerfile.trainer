@@ -1,0 +1,19 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    FASTF1_TEMP_BASE=/tmp
+
+COPY requirements-trainer.txt .
+RUN pip install --no-cache-dir -r requirements-trainer.txt
+
+COPY backend ./backend
+COPY trainer ./trainer
+COPY knowledge ./knowledge
+
+# Default entrypoint is overridden per Cloud Run Job / Vertex AI Custom Job
+# (e.g. `python -m trainer.ingest_season --year 2024` or `python -m trainer.train_tyre_deg`).
+ENTRYPOINT ["python", "-m"]
+CMD ["trainer.cache_cleanup", "--target", "/tmp", "--dry-run"]

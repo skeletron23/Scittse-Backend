@@ -32,13 +32,17 @@ steps:
       - "--cpu=1"
       - "--timeout=3600"
       - "--session-affinity"
-      - "--set-env-vars=REPLAYS_GCS_BUCKET=${_GCS_BUCKET},CORS_ALLOW_ORIGINS=https://scittse.netlify.app"
+      - "--set-env-vars=GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=${_REGION},REPLAYS_GCS_BUCKET=${_GCS_BUCKET},FIRESTORE_DATABASE=(default),BIGQUERY_DATASET=${_BQ_DATASET},PITWALL_LLM_MODEL=${_LLM_MODEL},PITWALL_DEBRIEF_MODEL=${_DEBRIEF_MODEL},PITWALL_EMBEDDING_MODEL=${_EMBEDDING_MODEL},CORS_ALLOW_ORIGINS=https://scittse.netlify.app"
 
 substitutions:
   _REGION: us-central1
   _REPO: scittse
   _SERVICE: scittse-backend
-  _GCS_BUCKET: scittse-replays
+  _GCS_BUCKET: scittse-backend-replays
+  _BQ_DATASET: scittse
+  _LLM_MODEL: gemini-2.5-flash
+  _DEBRIEF_MODEL: gemini-2.5-pro
+  _EMBEDDING_MODEL: text-embedding-005
 
 images:
   - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA"
