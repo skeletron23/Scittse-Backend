@@ -99,8 +99,7 @@ def index_to_firestore(
     collection: str = COLLECTION_NAME,
 ) -> int:
     from google.cloud import firestore
-    from langchain_core.documents import Document
-    from langchain_google_firestore import FirestoreVectorStore
+    from google.cloud.firestore_v1.vector import Vector
     from langchain_google_vertexai import VertexAIEmbeddings
 
     embeddings = VertexAIEmbeddings(
@@ -109,15 +108,16 @@ def index_to_firestore(
         location=region,
     )
     client = firestore.Client(project=project_id, database=database)
-    store = FirestoreVectorStore(
-        collection=collection,
-        embedding_service=embeddings,
-        client=client,
-    )
-    docs = [Document(page_content=c["content"], metadata=c["metadata"]) for c in chunks]
-    ids = [c["id"] for c in chunks]
-    store.add_documents(docs, ids=ids)
-    return len(docs)
+    col = client.collection(collection)
+    texts = [c["content"] for c in chunks]
+    vectors = embeddings.embed_documents(texts)
+    for c, vec in zip(chunks, vectors):
+        col.document(c["id"]).set({
+            "content": c["content"],
+            "metadata": c["metadata"],
+            "embedding": Vector(vec),
+        })
+    return len(chunks)
 
 
 def main(argv: list[str] | None = None) -> int:

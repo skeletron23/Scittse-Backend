@@ -216,18 +216,25 @@ class PitWallRAG:
         }
 
     def index_debrief(self, session_id: str, driver: int, summary: str, metadata: dict[str, Any] | None = None) -> bool:
-        """Persist a post-race debrief back into Firestore Vector Store for future recall."""
-        store = self._get_firestore_store()
-        if store is None:
+        """Persist a post-race debrief back into Firestore Vector Store natively."""
+        client = get_firestore_client()
+        embeddings = self._get_embeddings()
+        if client is None or embeddings is None:
             return False
         try:
-            from langchain_core.documents import Document
+            from google.cloud.firestore_v1.vector import Vector
 
             doc_id = f"debrief_{re.sub(r'[^a-zA-Z0-9_-]', '_', session_id)}_{driver}"
+            vec = embeddings.embed_query(summary)
             meta = {"source": f"debriefs/{session_id}", "section": f"Driver {driver}", "kind": "debrief", **(metadata or {})}
-            store.add_documents([Document(page_content=summary, metadata=meta)], ids=[doc_id])
+            client.collection(self.collection).document(doc_id).set({
+                "content": summary,
+                "metadata": meta,
+                "embedding": Vector(vec),
+            })
             return True
-        except Exception:
+        except Exception as exc:
+            print(f"[PITWALL_WARN] Failed to index debrief into Firestore ({type(exc).__name__}: {exc}).")
             return False
 
 

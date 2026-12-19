@@ -9,12 +9,11 @@ google-cloud-firestore>=2.19.0,<3.0.0
 google-cloud-bigquery>=3.25.0,<4.0.0
 google-cloud-aiplatform>=1.97.0,<2.0.0
 
-# LangChain + LangGraph + Vertex AI + Firestore (Memory & RAG)
-# Pinned cleanly to the langchain-core 0.3.x / google-cloud-storage 2.x compatible set
-langchain>=0.3.20,<1.0.0
-langchain-core>=0.3.76,<1.0.0
-langgraph>=0.2.70,<1.0.0
-langgraph-checkpoint-firestore>=0.2.0,<0.3.0
-langchain-google-vertexai>=2.1.0,<3.0.0
-langchain-google-genai>=2.1.0,<3.0.0
-langchain-google-firestore>=0.5.0,<1.0.0
+# LangChain 1.x + LangGraph 1.x + Gemini (google-genai SDK with thought_signature support)
+# Embeddings, Firestore Checkpoints & native find_nearest RAG all stay 100% on GCP IAM.
+langchain>=1.0.0,<2.0.0
+langchain-core>=1.9.2,<2.0.0
+langgraph>=1.0.0,<2.0.0
+langgraph-checkpoint-firestore>=0.4.0,<1.0.0
+langchain-google-genai>=4.0.0,<5.0.0
+langchain-google-vertexai>=3.3.0,<4.0.0
