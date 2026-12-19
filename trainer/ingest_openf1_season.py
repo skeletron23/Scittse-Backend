@@ -76,10 +76,10 @@ def _safe_int(val, default: int | None = None) -> int | None:
     return int(round(f)) if f is not None else default
 
 
-def _fetch_json(endpoint: str, params: dict[str, Any], retries: int = 4, timeout: int = 30) -> list[dict[str, Any]]:
+def _fetch_json(endpoint: str, params: dict[str, Any], retries: int = 6, timeout: int = 30) -> list[dict[str, Any]]:
     query = urllib.parse.urlencode(params)
     url = f"{OPENF1_BASE}/{endpoint}?{query}"
-    delay = 1.0
+    delay = 1.5
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
@@ -92,13 +92,13 @@ def _fetch_json(endpoint: str, params: dict[str, Any], retries: int = 4, timeout
                 return []
             if exc.code in (429, 500, 502, 503, 504) and attempt < retries - 1:
                 time.sleep(delay)
-                delay *= 2.0
+                delay = min(20.0, delay * 2.0)
                 continue
             raise
         except (urllib.error.URLError, TimeoutError, OSError):
             if attempt < retries - 1:
                 time.sleep(delay)
-                delay *= 2.0
+                delay = min(20.0, delay * 2.0)
                 continue
             raise
     return []
@@ -210,10 +210,15 @@ def _extract_openf1_race(
     profile = get_circuit_profile(year, event_name)
 
     drivers_raw = _fetch_json("drivers", {"session_key": sk})
+    time.sleep(0.35)
     laps_raw = _fetch_json("laps", {"session_key": sk})
+    time.sleep(0.35)
     stints_raw = _fetch_json("stints", {"session_key": sk})
+    time.sleep(0.35)
     pit_raw = _fetch_json("pit", {"session_key": sk})
+    time.sleep(0.35)
     weather_raw = _fetch_json("weather", {"session_key": sk})
+    time.sleep(0.35)
     rc_raw = _fetch_json("race_control", {"session_key": sk})
 
     if not laps_raw:
